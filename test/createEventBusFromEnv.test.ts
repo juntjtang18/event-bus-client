@@ -11,6 +11,7 @@ function resetEventBusEnv(): void {
   delete process.env.EVENT_BUS_SUBSCRIPTION_PREFIX;
   delete process.env.EVENT_BUS_POSTGRES_URL;
   delete process.env.EVENT_BUS_CHANNEL_PREFIX;
+  delete process.env.EVENT_BUS_RABBITMQ_URL;
 }
 
 describe('createEventBusFromEnv', () => {
@@ -69,12 +70,26 @@ describe('createEventBusFromEnv', () => {
     );
   });
 
-  it('throws a clear error for unsupported EVENT_BUS_DRIVER values', () => {
+  it('uses rabbitmq from env, and needs its url', () => {
     process.env.EVENT_BUS_DRIVER = 'rabbitmq';
+    expect(() => createEventBusFromEnv()).toThrow(
+      'Missing required environment variable "EVENT_BUS_RABBITMQ_URL" for event-bus-client.'
+    );
+    process.env.EVENT_BUS_RABBITMQ_URL = 'amqp://user:password@localhost:5672/';
+    expect(createEventBusFromEnv().driver).toBe('rabbitmq');
+  });
+
+  it('uses the memory driver from env', () => {
+    process.env.EVENT_BUS_DRIVER = 'memory';
+    expect(createEventBusFromEnv().driver).toBe('memory');
+  });
+
+  it('throws a clear error for unsupported EVENT_BUS_DRIVER values', () => {
+    process.env.EVENT_BUS_DRIVER = 'kafka';
     process.env.GCP_PROJECT_ID = 'test-project';
 
     expect(() => createEventBusFromEnv()).toThrow(
-      'Unsupported EVENT_BUS_DRIVER "rabbitmq". Supported drivers: google-pubsub, postgres.'
+      'Unsupported EVENT_BUS_DRIVER "kafka". Supported drivers: google-pubsub, postgres, rabbitmq, memory.'
     );
   });
 });

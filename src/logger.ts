@@ -32,7 +32,7 @@ export function resolveLogger(options: CreateEventBusOptions): EventBusLogger {
 }
 
 function getDriverLogger(options: CreateEventBusOptions): EventBusLogger | undefined {
-  return options.config.logger;
+  return options.config?.logger;
 }
 
 export function maskConnectionString(connectionString: string): string {

@@ -1,5 +1,6 @@
 import { resolveLogger } from './logger';
 import { GooglePubSubDriver } from './drivers/google-pubsub';
+import { MemoryDriver } from './drivers/memory';
 import { PostgresDriver } from './drivers/postgres';
 import { RabbitMqDriver } from './drivers/rabbitmq';
 import type { CreateEventBusOptions, EventBus, EventBusDriver, EventBusLogger } from './types';
@@ -12,6 +13,8 @@ function createDriver(options: CreateEventBusOptions, logger: EventBusLogger): E
       return new RabbitMqDriver(options.config, logger);
     case 'postgres':
       return new PostgresDriver(options.config, logger);
+    case 'memory':
+      return new MemoryDriver(logger);
     default: {
       const exhaustivenessCheck: never = options;
       throw new Error(`Unsupported event bus driver: ${String(exhaustivenessCheck)}`);
@@ -61,9 +64,23 @@ export function createEventBusFromEnv(): EventBus {
           channelPrefix: process.env.EVENT_BUS_CHANNEL_PREFIX ?? 'event_bus'
         }
       });
+    case 'rabbitmq': {
+      const prefetch = Number(process.env.EVENT_BUS_PREFETCH);
+      return createEventBus({
+        driver,
+        config: {
+          url: getRequiredEnvVar('EVENT_BUS_RABBITMQ_URL'),
+          exchange: process.env.EVENT_BUS_EXCHANGE,
+          queuePrefix: process.env.EVENT_BUS_QUEUE_PREFIX,
+          prefetch: prefetch > 0 ? prefetch : undefined
+        }
+      });
+    }
+    case 'memory':
+      return createEventBus({ driver });
     default:
       throw new Error(
-        `Unsupported EVENT_BUS_DRIVER "${driver}". Supported drivers: google-pubsub, postgres.`
+        `Unsupported EVENT_BUS_DRIVER "${driver}". Supported drivers: google-pubsub, postgres, rabbitmq, memory.`
       );
   }
 }

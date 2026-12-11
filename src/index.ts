@@ -9,8 +9,10 @@ export type {
   EventBusLogger,
   EventMessage,
   GooglePubSubDriverConfig,
+  MemoryDriverConfig,
   PostgresDriverConfig,
   PublishAck,
+  PublishOptions,
   RabbitMqDriverConfig,
   SubscribeOptions,
   SubscriptionHandle

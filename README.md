@@ -4,11 +4,13 @@ Driver-based event bus client for Node.js. It exposes a small `publish` / `subsc
 
 ## Install
 
-Install the package plus only the SDK for the driver you use.
+Install the package plus only the SDK for the driver you use. Releases are git tags; pin one:
 
 ```bash
-npm install @langgo/event-bus-client
+npm install github:juntjtang18/event-bus-client#v0.2.0
 ```
+
+The package builds itself on install (`prepare`).
 
 Google Pub/Sub:
 
@@ -61,8 +63,12 @@ const eventBus = createEventBusFromEnv();
 - `EVENT_BUS_SUBSCRIPTION_PREFIX`
 - `EVENT_BUS_POSTGRES_URL`
 - `EVENT_BUS_CHANNEL_PREFIX`
+- `EVENT_BUS_RABBITMQ_URL`
+- `EVENT_BUS_EXCHANGE`
+- `EVENT_BUS_QUEUE_PREFIX`
+- `EVENT_BUS_PREFETCH`
 
-Current env support is implemented for `google-pubsub` and `postgres`.
+Env support covers `google-pubsub`, `postgres`, `rabbitmq` and `memory`.
 
 Defaults:
 
@@ -72,6 +78,7 @@ Defaults:
 
 `GCP_PROJECT_ID` is required when using `google-pubsub`.
 `EVENT_BUS_POSTGRES_URL` is required when using `postgres`.
+`EVENT_BUS_RABBITMQ_URL` is required when using `rabbitmq`.
 
 ### Postgres Example
 
@@ -115,9 +122,22 @@ await eventBus.subscribe('flashcard.added', async (message) => {
 
 ### RabbitMQ
 
-- Uses a topic exchange.
-- Creates one queue per topic using `queuePrefix`.
-- Manual acknowledgements are enabled.
+- Uses a topic exchange (`exchange`, default `event-bus`).
+- A subscription's queue is `<queuePrefix>.<consumerName>.<topic>` (either part left out when not set;
+  `event-bus-client.<topic>` when neither is). Subscribers with the same queue take turns: shared work.
+- `subscribe(topic, handler, { broadcast: true })`: this process's own queue (exclusive, removed with its connection),
+  so every process hears every message. For telling open pages, not for work.
+- `subscribe(..., { maxPriority })` and `publish(..., { priority })`: a priority queue.
+- `publish(..., { after: ms })`: the topic hears the message after `ms`; it waits on the broker meanwhile.
+- A lost connection never throws out of the process: the driver reconnects with backoff and subscribes again. A publish
+  while the broker is down waits up to `publishWaitMs` (15 s), then fails with code `EVENT_BUS_UNAVAILABLE`.
+- Manual acknowledgements are enabled; a handler that throws is nacked and redelivered.
+
+### Memory
+
+- One process's bus, for tests and runs with no broker: `createEventBus({ driver: 'memory' })`.
+- Like RabbitMQ, a broadcast hears every message and one queue's subscribers take turns; `*` and `#` patterns work.
+- `ack()` and `nack()` do nothing; a handler that throws is logged.
 
 ### Postgres
 

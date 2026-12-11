@@ -1,6 +1,6 @@
 {
   "name": "@langgo/event-bus-client",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Driver-based event bus client for Google Pub/Sub, RabbitMQ, and Postgres.",
   "license": "MIT",
   "repository": {
